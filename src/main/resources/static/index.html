@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { text-align: center; color: white; margin-bottom: 30px; }
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .header p { opacity: 0.9; }
+        
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 25px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .tab.active { background: white; color: #667eea; }
+        .tab:hover { background: rgba(255,255,255,0.3); }
+        .tab:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .section.active { display: block; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
+        .form-group input.error { border-color: #e74c3c; }
+        .form-group .error-text {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 4px;
+            display: none;
+        }
+        .form-group .error-text.show { display: block; }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102,126,234,0.4);
+        }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover:not(:disabled) { background: #c0392b; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-success:hover:not(:disabled) { background: #1e8449; }
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            overflow-x: auto;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+            position: sticky;
+            top: 0;
+        }
+        tr:hover { background: #f8f9fa; }
+        tr.empty td { text-align: center; color: #999; }
+
+        .message {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .message.success {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .message.error {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .message.warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .message .close-btn {
+            margin-left: auto;
+            cursor: pointer;
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        .card h3 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 1.2rem;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .token-display {
+            background: #2d3436;
+            color: #00cec9;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            margin-top: 10px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+        }
+        .token-display.empty { color: #636e72; }
+
+        .flex-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .flex-container { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.8rem; }
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .loading-overlay.show { display: flex; }
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        .badge.success { background: #d4edda; color: #155724; }
+        .badge.error { background: #f8d7da; color: #721c24; }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .search-bar input { flex: 1; min-width: 200px; }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>学生管理系统</h1>
+            <p>Student Management System</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showSection('auth')">用户认证</button>
+            <button class="tab" onclick="showSection('student')">学生管理</button>
+            <button class="tab" onclick="showSection('class')">班级查询</button>
+            <button class="tab" onclick="showSection('course')">课程查询</button>
+            <button class="tab" onclick="showSection('batch')">批量操作</button>
+        </div>
+
+        <div id="auth" class="section active">
+            <div class="flex-container">
+                <div class="card">
+                    <h3>用户注册 <span class="badge success">新用户</span></h3>
+                    <div class="form-group">
+                        <label>用户名 (ID)</label>
+                        <input type="text" id="regId" placeholder="请输入用户名（2-20个字符）">
+                        <div class="error-text" id="regIdError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>密码</label>
+                        <input type="password" id="regPassword" placeholder="请输入密码（至少6位）">
+                        <div class="error-text" id="regPasswordError"></div>
+                    </div>
+                    <button class="btn btn-primary" onclick="register()">注册</button>
+                </div>
+
+                <div class="card">
+                    <h3>用户登录 <span class="badge error">已有账号</span></h3>
+                    <div class="form-group">
+                        <label>用户名 (ID)</label>
+                        <input type="text" id="loginId" placeholder="请输入用户名">
+                        <div class="error-text" id="loginIdError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>密码</label>
+                        <input type="password" id="loginPassword" placeholder="请输入密码">
+                        <div class="error-text" id="loginPasswordError"></div>
+                    </div>
+                    <button class="btn btn-success" onclick="login()">登录</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>当前登录状态</h3>
+                <div id="tokenDisplay" class="token-display empty">未登录</div>
+                <div style="margin-top: 10px; display: flex; gap: 10px;">
+                    <button class="btn btn-danger" onclick="logout()" id="logoutBtn" disabled>退出登录</button>
+                    <button class="btn btn-primary" onclick="validateToken()" id="validateBtn" disabled>验证Token</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>修改密码</h3>
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="changeId" placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label>旧密码</label>
+                    <input type="password" id="oldPassword" placeholder="请输入旧密码">
+                </div>
+                <div class="form-group">
+                    <label>新密码</label>
+                    <input type="password" id="newPassword" placeholder="请输入新密码（至少6位）">
+                </div>
+                <button class="btn btn-primary" onclick="changePassword()">修改密码</button>
+            </div>
+        </div>
+
+        <div id="student" class="section">
+            <div class="card">
+                <h3>查询所有学生</h3>
+                <button class="btn btn-primary" onclick="findAllStudents()">查询全部学生</button>
+            </div>
+
+            <div class="card">
+                <h3>根据ID查询学生</h3>
+                <div class="search-bar">
+                    <input type="text" id="findById" placeholder="请输入学生ID，如：S001">
+                    <button class="btn btn-primary" onclick="findStudentById()">查询</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>条件查询</h3>
+                <div class="flex-container">
+                    <div class="form-group">
+                        <label>学生ID</label>
+                        <input type="text" id="condId" placeholder="精确匹配">
+                    </div>
+                    <div class="form-group">
+                        <label>姓名（模糊）</label>
+                        <input type="text" id="condName" placeholder="包含关键词">
+                    </div>
+                    <div class="form-group">
+                        <label>最低分数</label>
+                        <input type="number" id="condMinScore" placeholder=">= 分数">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="findByCondition()">执行条件查询</button>
+            </div>
+
+            <div id="studentTable"></div>
+        </div>
+
+        <div id="class" class="section">
+            <div class="card">
+                <h3>查询学生及其班级信息</h3>
+                <button class="btn btn-primary" onclick="findAllWithClass()">查询</button>
+                <p style="color: #666; margin-top: 10px; font-size: 14px;">提示：将显示学生所在的班级名称</p>
+            </div>
+            <div id="classTable"></div>
+        </div>
+
+        <div id="course" class="section">
+            <div class="card">
+                <h3>查询学生及其课程</h3>
+                <div class="search-bar">
+                    <input type="text" id="courseStudentId" placeholder="请输入学生ID，如：S001">
+                    <button class="btn btn-primary" onclick="findAllWithCourses()">查询课程</button>
+                </div>
+                <p style="color: #666; margin-top: 10px; font-size: 14px;">提示：将显示学生选修的所有课程</p>
+            </div>
+            <div id="courseTable"></div>
+        </div>
+
+        <div id="batch" class="section">
+            <div class="card">
+                <h3>批量插入学生</h3>
+                <div style="color: #666; margin-bottom: 15px;">
+                    <strong>格式说明：</strong>每行一个学生，字段用英文逗号分隔
+                </div>
+                <div style="background: #e8f4f8; padding: 10px; border-radius: 8px; margin-bottom: 10px;">
+                    <strong>示例：</strong><br>
+                    S009,陈十一,91<br>
+                    S010,刘十二,89<br>
+                    S011,杨十三,94
+                </div>
+                <textarea id="batchInsertData" rows="5" placeholder="S009,陈十一,91&#10;S010,刘十二,89&#10;S011,杨十三,94"></textarea>
+                <button class="btn btn-success" onclick="insertBatch()">批量插入</button>
+            </div>
+
+            <div class="card">
+                <h3>批量删除学生</h3>
+                <div style="color: #e74c3c; margin-bottom: 15px;">
+                    <strong>⚠️ 警告：</strong>此操作将永久删除所选学生，无法恢复！
+                </div>
+                <input type="text" id="batchDeleteIds" placeholder="请输入要删除的ID，用英文逗号分隔，如：S009,S010">
+                <button class="btn btn-danger" onclick="deleteBatch()">确认批量删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="message" class="message">
+        <span id="messageIcon"></span>
+        <span id="messageText"></span>
+        <span class="close-btn" onclick="hideMessage()">×</span>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://localhost:8080';
+        let token = localStorage.getItem('token');
+
+        if (token) {
+            updateLoginStatus(true);
+        }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function showLoading(show) {
+            const overlay = document.getElementById('loadingOverlay');
+            overlay.classList.toggle('show', show);
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            const icon = document.getElementById('messageIcon');
+            const textEl = document.getElementById('messageText');
+            
+            textEl.textContent = text;
+            msg.className = `message ${type}`;
+            
+            if (type === 'success') {
+                icon.textContent = '✓';
+            } else if (type === 'error') {
+                icon.textContent = '✕';
+            } else {
+                icon.textContent = '⚠';
+            }
+            
+            setTimeout(() => hideMessage(), 4000);
+        }
+
+        function hideMessage() {
+            document.getElementById('message').style.display = 'none';
+        }
+
+        function updateLoginStatus(loggedIn) {
+            const tokenDisplay = document.getElementById('tokenDisplay');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const validateBtn = document.getElementById('validateBtn');
+            
+            if (loggedIn && token) {
+                tokenDisplay.textContent = token;
+                tokenDisplay.className = 'token-display';
+                logoutBtn.disabled = false;
+                validateBtn.disabled = false;
+            } else {
+                tokenDisplay.textContent = '未登录';
+                tokenDisplay.className = 'token-display empty';
+                logoutBtn.disabled = true;
+                validateBtn.disabled = true;
+            }
+        }
+
+        function validateField(fieldId, errorId, validationFn, errorMsg) {
+            const field = document.getElementById(fieldId);
+            const error = document.getElementById(errorId);
+            
+            if (!validationFn()) {
+                field.classList.add('error');
+                error.textContent = errorMsg;
+                error.classList.add('show');
+                return false;
+            } else {
+                field.classList.remove('error');
+                error.classList.remove('show');
+                return true;
+            }
+        }
+
+        async function register() {
+            const id = document.getElementById('regId').value;
+            const password = document.getElementById('regPassword').value;
+            
+            let valid = true;
+            valid &= validateField('regId', 'regIdError', 
+                () => id.length >= 2 && id.length <= 20, '用户名长度应为2-20个字符');
+            valid &= validateField('regPassword', 'regPasswordError', 
+                () => password.length >= 6, '密码长度至少6位');
+            
+            if (!valid) return;
+
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, password })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('🎉 注册成功！请登录', 'success');
+                    document.getElementById('regId').value = '';
+                    document.getElementById('regPassword').value = '';
+                } else {
+                    showMessage('❌ ' + data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('❌ 网络错误，请检查后端服务是否启动', 'error');
+                console.error('Register error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function login() {
+            const id = document.getElementById('loginId').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            let valid = true;
+            valid &= validateField('loginId', 'loginIdError', 
+                () => id.trim() !== '', '用户名不能为空');
+            valid &= validateField('loginPassword', 'loginPasswordError', 
+                () => password !== '', '密码不能为空');
+            
+            if (!valid) return;
+
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, password })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    token = data.token;
+                    localStorage.setItem('token', token);
+                    updateLoginStatus(true);
+                    showMessage('🎉 登录成功！Token有效期7天', 'success');
+                    document.getElementById('loginId').value = '';
+                    document.getElementById('loginPassword').value = '';
+                } else {
+                    showMessage('❌ ' + data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('❌ 网络错误，请检查后端服务是否启动', 'error');
+                console.error('Login error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function logout() {
+            token = null;
+            localStorage.removeItem('token');
+            updateLoginStatus(false);
+            showMessage('👋 已安全退出登录', 'success');
+        }
+
+        async function validateToken() {
+            if (!token) {
+                showMessage('⚠️ 请先登录', 'warning');
+                return;
+            }
+            
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/auth/validateToken', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token })
+                });
+                const data = await response.json();
+                
+                if (data.valid) {
+                    showMessage(`✅ Token有效！用户ID: ${data.userId}`, 'success');
+                } else {
+                    showMessage('❌ Token已失效，请重新登录', 'error');
+                    logout();
+                }
+            } catch (error) {
+                showMessage('❌ 验证失败', 'error');
+                console.error('Validate token error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function changePassword() {
+            const id = document.getElementById('changeId').value;
+            const oldPassword = document.getElementById('oldPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            
+            if (!id || !oldPassword || !newPassword) {
+                showMessage('❌ 所有字段都不能为空', 'error');
+                return;
+            }
+            
+            if (newPassword.length < 6) {
+                showMessage('❌ 新密码长度至少6位', 'error');
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/auth/changePassword', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, oldPassword, newPassword })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('🎉 密码修改成功', 'success');
+                    document.getElementById('changeId').value = '';
+                    document.getElementById('oldPassword').value = '';
+                    document.getElementById('newPassword').value = '';
+                } else {
+                    showMessage('❌ ' + data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('❌ 网络错误', 'error');
+                console.error('Change password error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function findAllStudents() {
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/student/findAll');
+                const data = await response.json();
+                renderTable(data, ['id', 'name', 'score', 'classId'], 'studentTable');
+            } catch (error) {
+                showMessage('❌ 查询失败，请检查后端服务', 'error');
+                console.error('Find all error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function findStudentById() {
+            const id = document.getElementById('findById').value;
+            
+            if (!id.trim()) {
+                showMessage('⚠️ 请输入学生ID', 'warning');
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/student/findById/' + id);
+                
+                if (response.status === 404) {
+                    showMessage('⚠️ 未找到该学生', 'warning');
+                    document.getElementById('studentTable').innerHTML = `
+                        <div class="empty-state">
+                            <div class="icon">🔍</div>
+                            <p>未找到ID为 "${id}" 的学生</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                const data = await response.json();
+                if (data) {
+                    renderTable([data], ['id', 'name', 'score', 'classId'], 'studentTable');
+                } else {
+                    showMessage('⚠️ 未找到该学生', 'warning');
+                }
+            } catch (error) {
+                showMessage('❌ 查询失败', 'error');
+                console.error('Find by id error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function findByCondition() {
+            const condition = {
+                id: document.getElementById('condId').value || undefined,
+                name: document.getElementById('condName').value || undefined,
+                minScore: document.getElementById('condMinScore').value || undefined
+            };
+
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/student/findByCondition', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(condition)
+                });
+                const data = await response.json();
+                renderTable(data, ['id', 'name', 'score', 'classId'], 'studentTable');
+            } catch (error) {
+                showMessage('❌ 查询失败', 'error');
+                console.error('Find by condition error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function findAllWithClass() {
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/student/findAllWithClass');
+                const data = await response.json();
+                const tableData = data.map(s => ({
+                    id: s.id,
+                    name: s.name,
+                    score: s.score,
+                    classId: s.classId,
+                    className: s.classInfo?.name || '无班级'
+                }));
+                renderTable(tableData, ['id', 'name', 'score', 'classId', 'className'], 'classTable');
+            } catch (error) {
+                showMessage('❌ 查询失败', 'error');
+                console.error('Find with class error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function findAllWithCourses() {
+            const id = document.getElementById('courseStudentId').value;
+            
+            if (!id.trim()) {
+                showMessage('⚠️ 请输入学生ID', 'warning');
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/student/findAllWithCourses/' + id);
+                const data = await response.json();
+                
+                if (data.length > 0) {
+                    const student = data[0];
+                    const courses = student.courses?.map((c, idx) => ({
+                        row: idx + 1,
+                        studentId: student.id,
+                        studentName: student.name,
+                        courseId: c.id,
+                        courseName: c.name
+                    })) || [{ row: 1, studentId: student.id, studentName: student.name, courseId: '-', courseName: '无课程' }];
+                    renderTable(courses, ['row', 'studentId', 'studentName', 'courseId', 'courseName'], 'courseTable');
+                } else {
+                    showMessage('⚠️ 未找到该学生或课程信息', 'warning');
+                    document.getElementById('courseTable').innerHTML = `
+                        <div class="empty-state">
+                            <div class="icon">📚</div>
+                            <p>未找到学生 "${id}" 的课程信息</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                showMessage('❌ 查询失败', 'error');
+                console.error('Find with courses error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function insertBatch() {
+            const text = document.getElementById('batchInsertData').value;
+            
+            if (!text.trim()) {
+                showMessage('⚠️ 请输入要插入的数据', 'warning');
+                return;
+            }
+
+            const lines = text.trim().split('\n');
+            const students = lines.map(line => {
+                const parts = line.split(',');
+                return { 
+                    id: parts[0]?.trim(), 
+                    name: parts[1]?.trim(), 
+                    score: parseInt(parts[2]) 
+                };
+            }).filter(s => s.id && s.name && !isNaN(s.score));
+
+            if (students.length === 0) {
+                showMessage('❌ 数据格式错误，请检查输入', 'error');
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/student/insertBatch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(students)
+                });
+                
+                if (response.ok) {
+                    const result = await response.text();
+                    showMessage('🎉 ' + result, 'success');
+                    document.getElementById('batchInsertData').value = '';
+                } else {
+                    showMessage('❌ 插入失败', 'error');
+                }
+            } catch (error) {
+                showMessage('❌ 插入失败，请检查数据格式', 'error');
+                console.error('Insert batch error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function deleteBatch() {
+            const ids = document.getElementById('batchDeleteIds').value.split(',').map(id => id.trim()).filter(id => id);
+            
+            if (ids.length === 0) {
+                showMessage('⚠️ 请输入要删除的ID', 'warning');
+                return;
+            }
+
+            if (!confirm(`确定要删除 ${ids.length} 个学生吗？此操作无法撤销！`)) {
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const response = await fetch(BASE_URL + '/student/deleteBatch', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(ids)
+                });
+                
+                if (response.ok) {
+                    const result = await response.text();
+                    showMessage('🗑️ ' + result, 'success');
+                    document.getElementById('batchDeleteIds').value = '';
+                } else {
+                    showMessage('❌ 删除失败', 'error');
+                }
+            } catch (error) {
+                showMessage('❌ 删除失败', 'error');
+                console.error('Delete batch error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function renderTable(data, columns, containerId) {
+            const container = document.getElementById(containerId);
+            
+            if (!data || data.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📭</div>
+                        <p>暂无数据</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const headerMap = {
+                'id': 'ID', 'name': '姓名', 'score': '分数', 'classId': '班级ID',
+                'className': '班级名称', 'courses': '课程', 'row': '序号',
+                'studentId': '学生ID', 'studentName': '学生姓名',
+                'courseId': '课程ID', 'courseName': '课程名称'
+            };
+
+            const header = columns.map(col => `<th>${headerMap[col] || col}</th>`).join('');
+            const rows = data.map(row => {
+                const cells = columns.map(col => `<td>${row[col] || '-'}</td>`).join('');
+                return `<tr>${cells}</tr>`;
+            }).join('');
+
+            container.innerHTML = `
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead><tr>${header}</tr></thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 10px; color: #666; font-size: 14px;">
+                    共 ${data.length} 条记录
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

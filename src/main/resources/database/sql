@@ -1,0 +1,33 @@
+-- 学生表
+CREATE TABLE student (
+    id VARCHAR(20) PRIMARY KEY,
+    name VARCHAR(50),
+    score INT,
+    class_id VARCHAR(20)  -- 关联班级表
+);
+
+-- 班级表
+CREATE TABLE class (
+    id VARCHAR(20) PRIMARY KEY,
+    name VARCHAR(50)  -- 班级名称，如 "软件工程2304"
+);
+
+-- 课程表
+CREATE TABLE course (
+    id VARCHAR(20) PRIMARY KEY,
+    name VARCHAR(50)
+);
+
+-- 学生选课表（多对多关系）
+CREATE TABLE student_course (
+    student_id VARCHAR(20),
+    course_id VARCHAR(20)
+);
+
+-- 用户表（用于登录认证）
+CREATE TABLE user (
+    id VARCHAR(20) PRIMARY KEY,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);

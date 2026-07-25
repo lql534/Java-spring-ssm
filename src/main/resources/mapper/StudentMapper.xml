@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.demo.mapper.StudentMapper">
+    <!-- 结果表映射 -->
+    <resultMap id="StudentResultMap" type="com.example.demo.entiy.Student">
+            <id property="id" column="id" />
+            <result property="name" column="name" />
+            <result property="score" column="score" />
+            <result property="classId" column="class_id" />
+    </resultMap>
+
+    <select id="findAll" resultMap="StudentResultMap">
+            SELECT * FROM student
+    </select>
+
+    <select id="findById" resultMap="StudentResultMap">
+            SELECT * FROM student WHERE id = #{id}
+    </select>
+
+    <resultMap id="StudentWithClassMap" type="com.example.demo.entiy.Student">
+            <id property="id" column="id" />
+            <result property="name" column="name" />
+            <result property="score" column="score" />
+            <result property="classId" column="class_id" />
+            <association property="classInfo" javaType="com.example.demo.entiy.Student$ClassInfo">
+                    <id property="id" column="id" />
+                    <result property="name" column="className" />
+            </association>
+    </resultMap>
+
+    <select id="findAllWithClass" resultMap="StudentWithClassMap">
+            SELECT
+                s.*,
+                c.name as className
+            FROM student s
+            LEFT JOIN class c on s.class_id = c.id
+    </select>
+
+    <resultMap id="StudentWithCoursesMap" type="com.example.demo.entiy.Student" extends="StudentResultMap">
+        <collection property="courses" ofType="com.example.demo.entiy.Student$Course">
+            <id property="id" column="course_id" />
+            <result property="name" column="course_name" />
+        </collection>
+    </resultMap>
+
+    <select id="findAllWithCourses" parameterType="Integer" resultMap="StudentWithCoursesMap">
+            SELECT
+                s.*,
+                c.id as course_id,
+                c.name as course_name
+            FROM student s
+            LEFT JOIN student_course sc on s.id = sc.student_id
+            LEFT JOIN course c on sc.course_id = c.id
+            WHERE s.id = #{id}
+    </select>
+
+    <select id="findByCondition" parameterType="map" resultMap="StudentResultMap">
+            SELECT * FROM student
+            <where>
+                <if test="id != null">
+                    AND id = #{id}
+                </if>
+                <if test="name != null and name != ''">
+                    AND name LIKE CONCAT('%',#{name},'%')
+                </if>
+                <if test="minScore != null">
+                    AND score >= #{minScore}
+                </if>
+            </where>
+    </select>
+
+    <!-- 批量删除 -->
+    <delete id="deleteBatch" parameterType="list">
+        DELETE FROM student WHERE id IN
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 批量插入 -->
+    <insert id="insertBatch" parameterType="list">
+        INSERT INTO student (id, name, score) VALUES
+        <foreach collection="list" item="s" separator=",">
+            (#{s.id}, #{s.name}, #{s.score})
+        </foreach>
+    </insert>
+</mapper>
